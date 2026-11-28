@@ -30,6 +30,8 @@ struct ForecastComparisonView: View {
                         }
                         SourceDetailSection(weatherData: weatherData)
                     }
+                    .frame(maxWidth: 900)
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 8)
                 } else if let errorMessage = viewModel.analysisError {
@@ -102,10 +104,10 @@ private struct AgreementScoreHeader: View {
                     .animation(.easeOut(duration: 0.8), value: data.agreementScore)
                 VStack(spacing: 0) {
                     Text("\(data.agreementScore)")
-                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .font(.system(.title2, design: .rounded).weight(.bold))
                         .foregroundStyle(scoreColor)
                     Text("%")
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .font(.system(.caption2, design: .rounded).weight(.medium))
                         .foregroundStyle(.secondary)
                 }
             }

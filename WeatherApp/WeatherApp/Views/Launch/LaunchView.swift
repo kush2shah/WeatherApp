@@ -19,6 +19,11 @@ struct LaunchView: View {
     @State private var currentLocation: Location?
     @State private var isLoadingCurrentWeather = false
     @State private var savedLocationWeather: [UUID: SourcedWeatherInfo] = [:]
+    /// onAppear can fire again when the split view collapses/expands (folding
+    /// iPhone Duo); only kick off the location request once per view lifetime.
+    @State private var hasRequestedInitialLocation = false
+
+    @Environment(\.layoutMetrics) private var metrics
 
     let onLocationSelected: (Location) -> Void
 
@@ -68,7 +73,7 @@ struct LaunchView: View {
     @ViewBuilder
     private var mainContent: some View {
         ScrollView {
-            LazyVStack(spacing: 16) {
+            LazyVStack(spacing: metrics.isShort ? 12 : 16) {
                 // Current location hero (if authorized)
                 if locationManager.isAuthorized {
                     CurrentLocationHero(
@@ -87,7 +92,7 @@ struct LaunchView: View {
                     // Welcome prompt for users without location permission
                     welcomePrompt
                         .padding(.horizontal, 16)
-                        .padding(.top, 16)
+                        .padding(.top, metrics.isShort ? 8 : 16)
                 }
 
                 // Saved locations section
@@ -209,6 +214,8 @@ struct LaunchView: View {
     // MARK: - Actions
 
     private func setupLocationManager() {
+        guard !hasRequestedInitialLocation else { return }
+        hasRequestedInitialLocation = true
         if locationManager.isAuthorized {
             locationManager.requestLocation()
         }

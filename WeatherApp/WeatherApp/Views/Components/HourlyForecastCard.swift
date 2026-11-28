@@ -13,6 +13,7 @@ struct HourlyForecastCard: View {
     var timezone: TimeZone = .current
     var sunrise: Date? = nil
     var sunset: Date? = nil
+    @Environment(\.layoutMetrics) private var metrics
 
     /// Filter forecasts to start from current hour
     private var filteredForecasts: [HourlyForecast] {
@@ -66,7 +67,7 @@ struct HourlyForecastCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: metrics.isShort ? 12 : 16) {
             Label("Hourly Forecast", systemImage: "clock")
                 .font(.system(.subheadline, design: .rounded))
                 .fontWeight(.medium)
@@ -94,7 +95,7 @@ struct HourlyForecastCard: View {
                 .padding(.horizontal, 24)
             }
         }
-        .padding(.vertical, 20)
+        .padding(.vertical, metrics.isShort ? 14 : 20)
         .background(
             Material.ultraThinMaterial,
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
@@ -155,7 +156,7 @@ struct HourlyForecastItem: View {
             // Precip chance if significant
             if forecast.precipitationPercentage > 10 {
                 Text("\(forecast.precipitationPercentage)%")
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.caption2.weight(.bold))
                     .foregroundStyle(.blue)
             }
         }

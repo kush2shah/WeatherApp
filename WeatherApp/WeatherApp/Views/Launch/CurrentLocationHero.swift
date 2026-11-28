@@ -14,6 +14,9 @@ struct CurrentLocationHero: View {
     let isLoading: Bool
     let onTap: () -> Void
 
+    @Environment(\.layoutMetrics) private var metrics
+    @ScaledMetric(relativeTo: .largeTitle) private var heroTemperatureSize: CGFloat = 48
+
     var body: some View {
         Button(action: onTap) {
             VStack(spacing: 12) {
@@ -25,7 +28,7 @@ struct CurrentLocationHero: View {
                     placeholderState
                 }
             }
-            .padding(.vertical, 24)
+            .padding(.vertical, metrics.isShort ? 16 : 24)
             .padding(.horizontal, 20)
             .frame(maxWidth: .infinity)
             .background(
@@ -60,11 +63,11 @@ struct CurrentLocationHero: View {
 
             // Weather icon and temperature
             HStack(spacing: 16) {
-                WeatherIconView(condition: weather.current.condition, size: 60)
+                WeatherIconView(condition: weather.current.condition, size: 60 * metrics.heroScale)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(formattedTemperature(weather.current.temperature))
-                        .font(.system(size: 48, weight: .semibold, design: .rounded))
+                        .font(.system(size: min(heroTemperatureSize, 72) * metrics.heroScale, weight: .semibold, design: .rounded))
                         .foregroundStyle(.primary)
 
                     Text(weather.current.condition.description)

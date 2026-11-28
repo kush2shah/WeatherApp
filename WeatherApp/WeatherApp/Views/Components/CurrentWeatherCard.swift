@@ -15,6 +15,14 @@ struct CurrentWeatherCard: View {
     var timezone: TimeZone = .current
 
     @ObservedObject private var preferences = UserPreferences.shared
+    @Environment(\.layoutMetrics) private var metrics
+    /// Hero temperature follows Dynamic Type (capped so it never dwarfs the screen)
+    /// and shrinks on short screens like the iPhone Duo outer display.
+    @ScaledMetric(relativeTo: .largeTitle) private var baseTemperatureSize: CGFloat = 96
+
+    private var temperatureFontSize: CGFloat {
+        min(baseTemperatureSize, 140) * metrics.heroScale
+    }
 
     /// Check if current time is nighttime
     private var isNight: Bool {
@@ -70,12 +78,12 @@ struct CurrentWeatherCard: View {
         VStack(spacing: 0) {
             // Main Info
             VStack(spacing: 4) {
-                WeatherIconView(condition: weather.condition, size: 80, isNight: isNight)
+                WeatherIconView(condition: weather.condition, size: 80 * metrics.heroScale, isNight: isNight)
                     .shadow(color: .black.opacity(0.2), radius: 4, x: 0, y: 2) // Added contrast shadow
-                    .padding(.bottom, 8)
+                    .padding(.bottom, metrics.isShort ? 4 : 8)
 
                 Text(verbatim: weather.temperature.temperatureString(unit: preferences.temperatureUnit))
-                    .font(.system(size: 96, weight: .thin, design: .rounded))
+                    .font(.system(size: temperatureFontSize, weight: .thin, design: .rounded))
                     .foregroundStyle(.primary)
                     .shadow(color: .black.opacity(0.1), radius: 2, x: 0, y: 1) // Subtle text shadow
                     .tracking(-2)
@@ -86,7 +94,7 @@ struct CurrentWeatherCard: View {
                     .foregroundStyle(.secondary)
                     // Secondary text might need contrast help too, depending on background
             }
-            .padding(.vertical, 30)
+            .padding(.vertical, metrics.heroVerticalPadding)
 
             // Scrollable Detail Row
             ScrollView(.horizontal, showsIndicators: false) {
@@ -117,7 +125,7 @@ struct CurrentWeatherCard: View {
                     }
                 }
                 .padding(.horizontal, 24)
-                .padding(.vertical, 20)
+                .padding(.vertical, metrics.isShort ? 14 : 20)
             }
             .background(
                 Material.ultraThinMaterial,
@@ -136,7 +144,7 @@ private struct DetailItem: View {
     var body: some View {
         VStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 18))
+                .font(.body)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
 

@@ -17,6 +17,15 @@ struct ComparisonChartView: View {
     let metric: ComparisonMetric
 
     @State private var selectedTimestamp: Date?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.layoutMetrics) private var metrics
+
+    /// Taller on wide layouts (iPhone Duo inner display, iPad) where there's room
+    /// to read the lines; tighter on short phone screens.
+    private var chartHeight: CGFloat {
+        if horizontalSizeClass == .regular { return 300 }
+        return metrics.isShort ? 170 : 200
+    }
 
     /// min/max spread band across all sources (drawn neutral, just for context)
     private var points: [UncertaintyPoint] {
@@ -167,7 +176,7 @@ struct ComparisonChartView: View {
         .onChange(of: metric) {
             selectedTimestamp = nil
         }
-        .frame(height: 200)
+        .frame(height: chartHeight)
     }
 
     private func updateSelection(at location: CGPoint, proxy: ChartProxy, geometry: GeometryProxy) {
@@ -187,6 +196,6 @@ struct ComparisonChartView: View {
                 .foregroundStyle(.tertiary)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 200)
+        .frame(height: chartHeight)
     }
 }

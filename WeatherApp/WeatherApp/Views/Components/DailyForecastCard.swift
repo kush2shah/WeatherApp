@@ -8,16 +8,13 @@
 
 import SwiftUI
 
-/// Identifiable wrapper for a selected day index, used as sheet item
-private struct SelectedDayIndex: Identifiable {
-    let id: Int  // index into the forecasts array
-}
-
-/// Daily forecast card with list of days
+/// Daily forecast card with list of days.
+/// The day-detail sheet is owned by the parent so it survives layout reflows
+/// (e.g. folding iPhone Duo moves this card between columns).
 struct DailyForecastCard: View {
     let forecasts: [DailyForecast]
-    let weatherData: WeatherData
-    @State private var selectedDayIndex: SelectedDayIndex?
+    var onSelectDay: (Int) -> Void = { _ in }
+    @Environment(\.layoutMetrics) private var metrics
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -33,7 +30,7 @@ struct DailyForecastCard: View {
 
                 ForEach(Array(forecasts.prefix(10).enumerated()), id: \.element.id) { index, forecast in
                     Button {
-                        selectedDayIndex = SelectedDayIndex(id: index)
+                        onSelectDay(index)
                     } label: {
                         DailyForecastRow(
                             forecast: forecast,
@@ -42,6 +39,7 @@ struct DailyForecastCard: View {
                         )
                     }
                     .buttonStyle(.plain)
+                    .accessibilityHint("Shows details for this day")
 
                     if index < min(9, forecasts.count - 1) {
                         Divider()
@@ -51,22 +49,12 @@ struct DailyForecastCard: View {
                 }
             }
         }
-        .padding(.vertical, 20)
+        .padding(.vertical, metrics.isShort ? 14 : 20)
         .background(
             Material.ultraThinMaterial,
             in: RoundedRectangle(cornerRadius: 24, style: .continuous)
         )
         .padding(.horizontal)
-        .sheet(item: $selectedDayIndex) { selected in
-            DailyDetailView(
-                forecasts: Array(forecasts.prefix(10)),
-                initialIndex: selected.id,
-                weatherData: weatherData
-            )
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-            .presentationBackground(.ultraThinMaterial)
-        }
     }
 }
 
@@ -76,6 +64,19 @@ struct DailyForecastRow: View {
     let minTemp: Double
     let maxTemp: Double
     @ObservedObject private var preferences = UserPreferences.shared
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.layoutMetrics) private var metrics
+    // Column widths scale with Dynamic Type instead of clipping at large sizes.
+    @ScaledMetric(relativeTo: .body) private var dayColumnWidth: CGFloat = 60
+    @ScaledMetric(relativeTo: .callout) private var tempColumnWidth: CGFloat = 40
+    @ScaledMetric(relativeTo: .body) private var iconColumnWidth: CGFloat = 40
+    @ScaledMetric(relativeTo: .caption2) private var precipFontSize: CGFloat = 9
+
+    /// Phone layouts keep the compact bar; wide layouts let it stretch so rows
+    /// don't end up as a big empty gap between the icon and the temperatures.
+    private var barMaxWidth: CGFloat {
+        horizontalSizeClass == .regular ? 260 : 100
+    }
 
     var body: some View {
         HStack {
@@ -84,7 +85,7 @@ struct DailyForecastRow: View {
                 .font(.system(.body, design: .rounded))
                 .fontWeight(.medium)
                 .foregroundStyle(.primary)
-                .frame(width: 60, alignment: .leading)
+                .frame(width: dayColumnWidth, alignment: .leading)
 
             // Icon
             VStack {
@@ -92,19 +93,19 @@ struct DailyForecastRow: View {
                     .shadow(color: .black.opacity(0.1), radius: 2, x: 0, y: 1)
                 if forecast.precipitationPercentage > 20 {
                     Text("\(forecast.precipitationPercentage)%")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: precipFontSize, weight: .bold))
                         .foregroundStyle(.blue)
                 }
             }
-            .frame(width: 40)
+            .frame(width: iconColumnWidth)
 
-            Spacer()
+            Spacer(minLength: 8)
 
             // Low Temp
             Text(verbatim: forecast.lowTemperature.temperatureString(unit: preferences.temperatureUnit))
                 .font(.system(.callout, design: .rounded))
                 .foregroundStyle(.secondary)
-                .frame(width: 40, alignment: .trailing)
+                .frame(width: tempColumnWidth, alignment: .trailing)
 
             // Bar
             TemperatureBar(
@@ -114,16 +115,16 @@ struct DailyForecastRow: View {
                 maxRange: maxTemp
             )
             .frame(height: 5)
-            .frame(maxWidth: 100)
+            .frame(maxWidth: barMaxWidth)
 
             // High Temp
             Text(verbatim: forecast.highTemperature.temperatureString(unit: preferences.temperatureUnit))
                 .font(.system(.callout, design: .rounded))
                 .foregroundStyle(.primary)
-                .frame(width: 40, alignment: .leading)
+                .frame(width: tempColumnWidth, alignment: .leading)
         }
         .padding(.horizontal, 24)
-        .padding(.vertical, 12)
+        .padding(.vertical, metrics.isShort ? 9 : 12)
     }
 
     private var dayName: String {
@@ -186,11 +187,7 @@ struct TemperatureBar: View {
                     conditionDescription: "Partly Cloudy",
                     precipitationChance: 0.1
                 )
-            },
-            weatherData: WeatherData(
-                location: Location(name: "Preview", coordinate: Coordinate(latitude: 0, longitude: 0)),
-                sources: [:]
-            )
+            }
         )
     }
 }
